@@ -1,64 +1,102 @@
+import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Screen } from "@/components/Screen";
+import { Icon } from "@/components/Icon";
+import { SearchCard } from "@/modules/search/components/SearchCard";
 import { colors } from "@/theme/colors";
+import { fonts } from "@/theme/fonts";
 
-const links = [
-  { href: "/hotels", label: "Hotels" },
-  { href: "/packages", label: "Holiday packages" },
-  { href: "/login", label: "Sign in" },
-] as const;
+import { Destinations } from "../components/Destinations";
+import { Hero, HERO_OVERLAP } from "../components/Hero";
+import { Highlights } from "../components/Highlights";
+import { ListingSection } from "../components/ListingSection";
+import { SignInCard } from "../components/SignInCard";
+import { getHolidayPackages, getPopularHotels } from "../listings";
+
+// Customer support number from the web panel's support page.
+const SUPPORT_PHONE = "+919888325023";
+
+function callSupport() {
+  Linking.openURL(`tel:${SUPPORT_PHONE}`).catch(() =>
+    Alert.alert("24/7 Support", `Call us on ${SUPPORT_PHONE}.`),
+  );
+}
 
 export function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const hotels = useQuery({ queryKey: ["popular-hotels"], queryFn: ({ signal }) => getPopularHotels(signal) });
+  const packages = useQuery({ queryKey: ["holiday-packages"], queryFn: ({ signal }) => getHolidayPackages(signal) });
+
   return (
-    <Screen>
-      <Text style={styles.title}>ChaloChutti</Text>
-      <Text style={styles.subtitle}>
-        Hotels and holiday packages for customers and travel partners.
-      </Text>
-      <View style={styles.list}>
-        {links.map((item) => (
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.header}>
+          <Image
+            source={require("../../../../assets/images/logo.png")}
+            fadeDuration={0}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="ChaloChutti"
+          />
           <Pressable
-            key={item.href}
-            style={styles.card}
-            onPress={() => router.push(item.href)}
+            style={({ pressed }) => [styles.support, pressed && styles.pressed]}
+            onPress={callSupport}
+            accessibilityRole="button"
+            accessibilityLabel="Call 24/7 support"
           >
-            <Text style={styles.cardLabel}>{item.label}</Text>
+            <Icon name="support" size={18} color={colors.text} />
+            <Text style={styles.supportText}>24/7 Support</Text>
           </Pressable>
-        ))}
-      </View>
-    </Screen>
+        </View>
+        <Hero />
+        <View style={styles.search}>
+          <SearchCard />
+        </View>
+        <SignInCard />
+        <ListingSection
+          eyebrow="HANDPICKED STAYS"
+          title="Popular hotels"
+          query={hotels}
+          onViewAll={() => router.push("/hotels")}
+        />
+        <ListingSection
+          eyebrow="PLAN A GETAWAY"
+          title="Holiday packages"
+          query={packages}
+          onViewAll={() => router.push("/packages")}
+        />
+        <Destinations />
+        <Highlights />
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.primary,
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { paddingBottom: 28 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    height: 68,
   },
-  subtitle: {
-    marginTop: 8,
-    fontSize: 16,
-    lineHeight: 22,
-    color: colors.muted,
-  },
-  list: {
-    marginTop: 24,
-    gap: 12,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: 12,
+  // The file has blank space around the logo; the margin lines it up with the text.
+  logo: { width: 178, height: 49, marginLeft: -12 },
+  support: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
+    borderRadius: 22,
   },
-  cardLabel: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text,
-  },
+  pressed: { opacity: 0.6 },
+  supportText: { fontFamily: fonts.bold, fontSize: 14, color: colors.text },
+  search: { marginTop: -HERO_OVERLAP, paddingHorizontal: 16 },
 });
