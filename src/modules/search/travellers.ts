@@ -43,3 +43,18 @@ export function travellerParams({ rooms, adults, childAges }: Travellers) {
     childAges: childAges.length ? childAges.join(",") : undefined,
   };
 }
+
+type TravellerParams = { rooms?: string; adults?: string; childAges?: string };
+
+/** Reads route parameters back, with two adults in one room for anything missing. */
+export function readTravellers({ rooms, adults, childAges }: TravellerParams, limits: Limits): Travellers {
+  const ages = childAges ? childAges.split(",").map(Number) : [];
+  return withinLimits(
+    {
+      rooms: Number(rooms) || defaultTravellers.rooms,
+      adults: Number(adults) || defaultTravellers.adults,
+      childAges: ages.filter((age) => Number.isInteger(age) && age >= 0 && age <= 17),
+    },
+    limits,
+  );
+}

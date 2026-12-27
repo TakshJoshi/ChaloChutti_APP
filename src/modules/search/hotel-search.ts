@@ -1,6 +1,6 @@
 import { addDays, latest, parseIsoDay, startOfToday, toIsoDay } from "./dates";
 import { popularPlaces, type Place } from "./places";
-import { defaultTravellers, travellerLimits, travellerParams, withinLimits, type Travellers } from "./travellers";
+import { defaultTravellers, readTravellers, travellerLimits, travellerParams, type Travellers } from "./travellers";
 
 export type HotelSearch = {
   place: Place;
@@ -20,6 +20,12 @@ export type HotelSearchParams = {
   children?: string;
   childAges?: string;
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Rounded, because a day is 23 or 25 hours long when clocks change. */
+export const nightsBetween = (checkIn: Date, checkOut: Date) =>
+  Math.round((checkOut.getTime() - checkIn.getTime()) / DAY_MS);
 
 /** Never in the past, and always at least one night. */
 export function validStay(checkIn: Date | null, checkOut: Date | null) {
@@ -53,14 +59,6 @@ export function readHotelSearch(params: HotelSearchParams): HotelSearch | null {
     ? { type: "HOTEL", id: hotelId, name }
     : { type: params.type === "LOCATION" ? "LOCATION" : "CITY", id: null, name };
 
-  const ages = params.childAges ? params.childAges.split(",").map(Number) : [];
-  const travellers = withinLimits(
-    {
-      rooms: Number(params.rooms) || defaultTravellers.rooms,
-      adults: Number(params.adults) || defaultTravellers.adults,
-      childAges: ages.filter((age) => Number.isInteger(age) && age >= 0 && age <= 17),
-    },
-    travellerLimits.hotels,
-  );
+  const travellers = readTravellers(params, travellerLimits.hotels);
   return { place, ...validStay(parseIsoDay(params.checkIn), parseIsoDay(params.checkOut)), travellers };
 }

@@ -175,7 +175,7 @@ function words(code: string): string {
 }
 
 /** 14:00 → 2:00 PM */
-function clockTime(time: Maybe<string>): string {
+export function clockTime(time: Maybe<string>): string {
   const [, hour, minute] = /^(\d{1,2}):(\d{2})/.exec(time ?? "") ?? [];
   if (!hour) return time ?? "";
   return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? "AM" : "PM"}`;

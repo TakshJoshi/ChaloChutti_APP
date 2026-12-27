@@ -5,6 +5,7 @@ import { queryClient } from "@/lib/query-client";
 import { addDays, startOfToday, toIsoDay } from "@/modules/search/dates";
 
 import { jsonResponse } from "../test-utils/auth";
+import { preview } from "../test-utils/preview";
 
 jest.mock("expo-secure-store", () => jest.requireActual("../test-utils/secure-store"));
 jest.mock("@react-native-async-storage/async-storage", () =>
@@ -82,6 +83,7 @@ beforeEach(() => {
     if (pathname.endsWith("/info")) return answer();
     if (pathname.endsWith("/reviews/summary")) return jsonResponse({ data: { ratingsCount: 0 } });
     if (pathname.endsWith("/reviews")) return reviews(searchParams.get("page"));
+    if (pathname.endsWith("/hotels/preview")) return jsonResponse(preview());
     return jsonResponse({});
   });
 });
@@ -117,10 +119,11 @@ test("shows policies, times, amenities and only real photos", async () => {
   expect(screen.getByLabelText("Photo 2 of 2")).toBeTruthy();
 });
 
-test("Reserve leads to payment, which asks a guest to sign in", async () => {
+test("Reserve leads to a review of the chosen room and stay", async () => {
   await open("Hotel One");
   await fireEvent.press(screen.getByLabelText("Reserve Deluxe, Plan d1"));
-  expect(await screen.findByText("Sign in to pay")).toBeTruthy();
+  expect(await screen.findByText("After 2:00 PM")).toBeTruthy();
+  expect(screen).toHavePathname("/review-stay");
   expect(screen).toHaveSearchParams(
     expect.objectContaining({ hotelId: "h1", roomId: "r2", ratePlanId: "d1", checkIn, checkOut, childAges: "5" }),
   );

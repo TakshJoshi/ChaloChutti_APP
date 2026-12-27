@@ -54,7 +54,11 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="hotels" options={{ headerShown: false }} />
         <Stack.Screen name="hotel-details" options={{ headerShown: false }} />
-        <Stack.Screen name="packages" options={{ title: "Holiday packages" }} />
+        <Stack.Screen name="packages" options={{ headerShown: false }} />
+        <Stack.Screen name="package-details" options={{ headerShown: false }} />
+        <Stack.Screen name="review-package" options={{ title: "Review your trip" }} />
+        <Stack.Screen name="review-stay" options={{ title: "Review your stay" }} />
+        <Stack.Screen name="guest-details" options={{ title: "Guest details" }} />
         <Stack.Screen name="payment" options={{ title: "Payment" }} />
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="login" options={{ title: "Sign in" }} />

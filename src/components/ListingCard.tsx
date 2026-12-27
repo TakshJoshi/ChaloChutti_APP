@@ -12,14 +12,13 @@ export function ListingCard({ listing, width }: { listing: Listing; width?: numb
   const { key, kind, title, place, imageUrl, price, badge, badgeHasStar } = listing;
   const isSaved = useSavedListings().some((item) => item.key === key);
 
-  // Package details don't exist yet, so open the results for its place.
   const onPress = () =>
     kind === "hotel"
       ? router.push({
           pathname: "/hotel-details",
           params: { hotelId: key.replace(/^hotel:/, ""), name: title, type: "CITY", value: place },
         })
-      : router.push({ pathname: "/packages", params: { to: place } });
+      : router.push({ pathname: "/package-details", params: { packageId: key.replace(/^package:/, "") } });
 
   return (
     <View style={[styles.card, { width }]}>

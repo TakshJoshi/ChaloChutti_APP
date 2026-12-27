@@ -3,6 +3,7 @@ import { jwtDecode } from "jwt-decode";
 
 import { ApiError } from "@/lib/http/send";
 import { queryClient } from "@/lib/query-client";
+import { clearGuests } from "@/modules/booking/guests";
 
 import * as authApi from "./auth-api";
 
@@ -104,6 +105,8 @@ export async function signIn(tempToken: string, otp: string): Promise<void> {
 
 export async function signOut(): Promise<void> {
   const current = session;
+  // Guest names and email addresses typed for a booking go with the account.
+  clearGuests();
   await setSession(null);
   // The user is signed out on this phone even if the server cannot be reached.
   if (current) await authApi.logout(current.accessToken).catch(() => {});

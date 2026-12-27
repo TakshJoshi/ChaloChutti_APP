@@ -1,18 +1,20 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
-import { useCallback, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BottomSheet } from "@/components/BottomSheet";
 import { Button } from "@/components/Button";
-import { Icon } from "@/components/Icon";
 import { ListingCard } from "@/components/ListingCard";
-import { env } from "@/config/env";
 import { useSession } from "@/modules/auth/use-session";
 import { getPopularHotels } from "@/modules/home/listings";
 import { HotelSearchForm } from "@/modules/search/components/HotelSearchForm";
+import { OptionRow } from "@/modules/search/components/OptionRow";
+import { ResultsHeader } from "@/modules/search/components/ResultsHeader";
+import { Message, Placeholders, ResultsControls } from "@/modules/search/components/ResultsParts";
+import { formatShortDay } from "@/modules/search/dates";
 import {
   hotelSearchParams,
   readHotelSearch,
@@ -21,12 +23,9 @@ import {
 } from "@/modules/search/hotel-search";
 import { count } from "@/modules/search/travellers";
 import { colors } from "@/theme/colors";
-import { fonts } from "@/theme/fonts";
 
 import { FiltersSheet } from "../components/FiltersSheet";
 import { HotelCard } from "../components/HotelCard";
-import { OptionRow } from "../components/OptionRow";
-import { ResultsHeader } from "../components/ResultsHeader";
 import { getHotelResults, noFilters, type HotelResult, type HotelSort } from "../hotel-results";
 
 const sortOptions: { value: HotelSort; label: string }[] = [
@@ -110,36 +109,19 @@ function SearchResults({ search }: { search: HotelSearch }) {
           <>
             <ResultsHeader
               title={byName ? search.place.name : `Hotels in ${search.place.name}`}
-              search={search}
+              search={{
+                dates: `${formatShortDay(search.checkIn)} – ${formatShortDay(search.checkOut)}`,
+                travellers: search.travellers,
+              }}
               onEdit={() => setSheet("edit")}
             />
-            <View style={styles.controls}>
-              <View style={styles.countRow}>
-                <View accessibilityLiveRegion="polite">
-                  <Text style={styles.count}>{title}</Text>
-                  {env.usesSampleData ? <Text style={styles.text}>Sample listings</Text> : null}
-                </View>
-                <Pressable
-                  style={[styles.control, styles.filters]}
-                  onPress={() => setSheet("filters")}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.controlText}>Filters{filterCount ? ` (${filterCount})` : ""}</Text>
-                </Pressable>
-              </View>
-              <Pressable
-                style={styles.control}
-                onPress={() => setSheet("sort")}
-                accessibilityRole="button"
-                accessibilityLabel={`Sort by: ${sortLabel}`}
-              >
-                <Text style={styles.sortBy}>Sort by</Text>
-                <Text style={styles.sortValue} numberOfLines={1}>
-                  {sortLabel}
-                </Text>
-                <Icon name="chevron" size={18} color={colors.muted} />
-              </Pressable>
-            </View>
+            <ResultsControls
+              title={title}
+              filterCount={filterCount}
+              sortLabel={sortLabel}
+              onFilters={() => setSheet("filters")}
+              onSort={() => setSheet("sort")}
+            />
           </>
         }
         ListEmptyComponent={
@@ -248,53 +230,10 @@ function PopularHotels() {
   );
 }
 
-function Placeholders() {
-  return [1, 2, 3].map((key) => <View key={key} style={[styles.item, styles.placeholder]} />);
-}
-
-function Message({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
-  return (
-    <View style={[styles.item, styles.message]}>
-      <Text style={styles.messageTitle}>{title}</Text>
-      <Text style={styles.text}>{text}</Text>
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: { flex: 1, backgroundColor: colors.canvas },
   popularHeader: { marginBottom: 20 },
-  controls: { gap: 12, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
-  countRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  count: { fontFamily: fonts.extrabold, fontSize: 18, lineHeight: 26, color: colors.text },
-  text: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.muted },
-  control: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 46,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: "#cbd5e1",
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  filters: { minHeight: 44 },
-  controlText: { fontFamily: fonts.extrabold, fontSize: 14, color: colors.text },
-  sortBy: { fontFamily: fonts.bold, fontSize: 14, color: colors.text },
-  sortValue: { flex: 1, fontFamily: fonts.bold, fontSize: 14, color: colors.navy },
   item: { marginHorizontal: 16, marginBottom: 16 },
-  placeholder: { height: 330, borderRadius: 16, backgroundColor: colors.border },
-  message: {
-    gap: 12,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-  },
-  messageTitle: { fontFamily: fonts.extrabold, fontSize: 16, color: colors.text },
   more: { marginVertical: 16 },
 });

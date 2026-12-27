@@ -2,16 +2,15 @@ import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
-import { formatShortDay } from "@/modules/search/dates";
-import type { HotelSearch } from "@/modules/search/hotel-search";
-import { count } from "@/modules/search/travellers";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/fonts";
 
+import { count, type Travellers } from "../travellers";
+
 type ResultsHeaderProps = {
   title: string;
-  /** Left out for the popular hotels list, which has no dates. */
-  search?: HotelSearch;
+  /** Left out for a list that wasn't searched for. */
+  search?: { dates: string; travellers: Travellers };
   onEdit?: () => void;
 };
 
@@ -35,9 +34,7 @@ export function ResultsHeader({ title, search, onEdit }: ResultsHeaderProps) {
       {search ? (
         <View style={styles.summary}>
           <View style={styles.summaryText}>
-            <Text style={styles.dates}>
-              {formatShortDay(search.checkIn)} – {formatShortDay(search.checkOut)}
-            </Text>
+            <Text style={styles.dates}>{search.dates}</Text>
             <Text style={styles.guests}>
               {count(search.travellers.rooms, "room")} ·{" "}
               {count(search.travellers.adults + search.travellers.childAges.length, "guest")}

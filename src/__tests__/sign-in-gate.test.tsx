@@ -43,24 +43,24 @@ afterEach(async () => {
 
 test("payment is blocked until sign-in, then the user is back on the same payment", async () => {
   await openHome();
-  await act(() => router.push("/payment?bookingId=b1"));
+  await act(() => router.push("/payment?hotelId=h1&roomId=r1&ratePlanId=1"));
   expect(await screen.findByText("Sign in to pay")).toBeTruthy();
-  expect(screen.queryByText("Payment is coming soon.")).toBeNull();
+  expect(screen.queryByText("Guest details needed")).toBeNull();
 
   await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
   await signIn();
 
-  expect(await screen.findByText("Payment is coming soon.")).toBeTruthy();
+  expect(await screen.findByText("Guest details needed")).toBeTruthy();
   expect(screen).toHavePathname("/payment");
-  expect(screen).toHaveSearchParams({ bookingId: "b1" });
+  expect(screen).toHaveSearchParams({ hotelId: "h1", roomId: "r1", ratePlanId: "1" });
 });
 
 test("signing out during payment blocks it again", async () => {
   await openHome();
-  await act(() => router.push("/payment"));
+  await act(() => router.push("/payment?hotelId=h1&roomId=r1&ratePlanId=1"));
   await fireEvent.press(await screen.findByRole("button", { name: "Sign in" }));
   await signIn();
-  await screen.findByText("Payment is coming soon.");
+  await screen.findByText("Guest details needed");
   await act(() => signOut());
   expect(await screen.findByText("Sign in to pay")).toBeTruthy();
 });

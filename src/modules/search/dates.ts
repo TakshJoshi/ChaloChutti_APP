@@ -38,3 +38,8 @@ export function parseIsoDay(value: string | undefined): Date | null {
 export function formatShortDay(date: Date): string {
   return date.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 }
+
+/** Fri, 25 Dec */
+export function formatWeekday(date: Date): string {
+  return date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+}
