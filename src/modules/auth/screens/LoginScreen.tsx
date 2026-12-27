@@ -1,29 +1,78 @@
-import { StyleSheet, Text } from "react-native";
+import { router } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Screen } from "@/components/Screen";
+import { Button } from "@/components/Button";
 import { colors } from "@/theme/colors";
 
+import { requestOtp } from "../auth-api";
+import { AuthFormLayout } from "../AuthFormLayout";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function LoginScreen() {
+  const [email, setEmail] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const submit = async () => {
+    if (loading) return;
+    const address = email.trim();
+    if (!EMAIL_PATTERN.test(address)) {
+      setError("Enter a valid email address.");
+      return;
+    }
+    setError("");
+    setLoading(true);
+    try {
+      const tempToken = await requestOtp(address);
+      router.push({ pathname: "/verify-otp", params: { tempToken, email: address } });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Failed to send OTP.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <Screen>
-      <Text style={styles.title}>Sign in</Text>
-      <Text style={styles.body}>
-        Email OTP sign-in will connect to the same auth API as the website.
-      </Text>
-    </Screen>
+    <AuthFormLayout
+      title="Sign in with your email"
+      subtitle="Enter your email to get a one-time password (OTP). Customers and travel partners sign in here."
+      error={error}
+    >
+      <View style={styles.field}>
+        <Text style={styles.label}>Email address</Text>
+        <TextInput
+          accessibilityLabel="Email address"
+          value={email}
+          onChangeText={setEmail}
+          onSubmitEditing={submit}
+          placeholder="name@example.com"
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          inputMode="email"
+          returnKeyType="send"
+          style={styles.input}
+        />
+      </View>
+      <Button label="Get OTP" onPress={submit} loading={loading} />
+    </AuthFormLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  title: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  body: {
-    marginTop: 8,
+  field: { gap: 8 },
+  label: { fontSize: 14, fontWeight: "600", color: colors.text },
+  input: {
+    minHeight: 50,
+    paddingHorizontal: 14,
     fontSize: 16,
-    lineHeight: 22,
-    color: colors.muted,
+    color: colors.text,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
   },
 });

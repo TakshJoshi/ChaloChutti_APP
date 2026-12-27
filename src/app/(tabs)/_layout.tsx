@@ -1,21 +1,37 @@
 import { Tabs } from "expo-router";
+import type { ColorValue } from "react-native";
 
+import { Icon, type IconName } from "@/components/Icon";
+import { useSession } from "@/modules/auth/use-session";
 import { colors } from "@/theme/colors";
+import { fonts } from "@/theme/fonts";
+import { headerOptions } from "@/theme/header";
+
+function tab(title: string, icon: IconName) {
+  return {
+    title,
+    tabBarIcon: ({ color }: { color: ColorValue }) => <Icon name={icon} size={20} color={color} />,
+  };
+}
 
 export default function TabLayout() {
+  const { isPartner } = useSession();
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
-        headerTintColor: "#ffffff",
-        headerTitleStyle: { fontWeight: "600" },
-        tabBarActiveTintColor: colors.primary,
+        ...headerOptions,
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: { fontFamily: fonts.bold, fontSize: 12 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="bookings" options={{ title: "Bookings" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="index" options={{ ...tab("Home", "home"), headerShown: false }} />
+      <Tabs.Screen name="saved" options={tab("Saved", "heart")} />
+      <Tabs.Screen name="bookings" options={tab("Bookings", "bag")} />
+      <Tabs.Protected guard={isPartner}>
+        <Tabs.Screen name="partner" options={tab("Business", "briefcase")} />
+      </Tabs.Protected>
+      <Tabs.Screen name="profile" options={tab("My account", "user")} />
     </Tabs>
   );
 }

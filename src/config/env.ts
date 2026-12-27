@@ -14,7 +14,11 @@ const apiBaseUrls: Record<AppEnv, string> = {
   prod: "https://api.chalochutti.com/staycore/api/v1",
 };
 
+const apiBaseUrl = apiBaseUrls[appEnv];
+
 export const env = {
   appEnv,
-  apiBaseUrl: apiBaseUrls[appEnv],
+  apiBaseUrl,
+  /** UAT shows sample listings until it has a real URL. Never true in prod. */
+  usesSampleData: appEnv === "uat" && apiBaseUrl.includes(".invalid"),
 } as const;

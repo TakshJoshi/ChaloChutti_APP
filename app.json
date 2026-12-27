@@ -29,10 +29,15 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#1659a5",
-          "image": "./assets/splash-icon.png"
+          "backgroundColor": "#ffffff",
+          "image": "./assets/images/logo.png",
+          "imageWidth": 180
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      "expo-asset"
     ]
   }
 }
