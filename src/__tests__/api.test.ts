@@ -1,5 +1,6 @@
 import { api } from "@/lib/http/api";
 import { getSession, signIn, signOut } from "@/modules/auth/session";
+import { suggestPlaces } from "@/modules/search/places";
 
 import { jsonResponse, tokens } from "../test-utils/auth";
 
@@ -107,4 +108,43 @@ test("field errors from the backend are shown", async () => {
     jsonResponse({ message: "Validation failed", data: { email: "Email is not valid" } }, 400),
   );
   await expect(api("/a")).rejects.toThrow("Email is not valid");
+});
+
+test("an error keeps the message of each field", async () => {
+  const data = { "guestDetails[0].email": "Email is not valid" };
+  fetchMock.mockResolvedValue(jsonResponse({ status: "FAILURE", message: "Invalid", data }, 400));
+  await expect(api("/a")).rejects.toMatchObject({ fields: data });
+});
+
+test("server codes are not shown to users", async () => {
+  fetchMock.mockResolvedValue(jsonResponse({ message: "room.not.found", data: null }, 404));
+  await expect(api("/a")).rejects.toThrow("This is no longer available.");
+  fetchMock.mockResolvedValue(
+    jsonResponse({ message: "Some fields are invalid.", data: { checkIn: "jakarta.validation.constraints.NotNull.message" } }, 400),
+  );
+  await expect(api("/a")).rejects.toThrow("Some fields are invalid.");
+});
+
+test("answers come without their envelope, whether they have one or not", async () => {
+  fetchMock.mockResolvedValueOnce(jsonResponse({ status: "SUCCESS", message: "OK", data: { id: 1 } }));
+  await expect(api("/a")).resolves.toEqual({ id: 1 });
+  fetchMock.mockResolvedValueOnce(jsonResponse({ id: 1, status: "RESERVED" }));
+  await expect(api("/a")).resolves.toEqual({ id: 1, status: "RESERVED" });
+  fetchMock.mockResolvedValueOnce(jsonResponse({ status: "FAILURE", message: "Not possible", data: null }));
+  await expect(api("/a")).rejects.toThrow("Not possible");
+});
+
+test("an expiry without a time zone is UTC", async () => {
+  const expiry = new Date(Date.now() + 3_600_000).toISOString();
+  fetchMock.mockResolvedValueOnce(jsonResponse({ data: { ...tokens(), accessTokenExpiry: expiry.replace("Z", "") } }));
+  await signIn("temp", "123456");
+  expect(getSession()?.accessTokenExpires).toBe(Date.parse(expiry));
+});
+
+test("trips are searched by city, never by state", async () => {
+  const city = { type: "CITY", id: "25", name: "Chandigarh" };
+  fetchMock.mockResolvedValue(jsonResponse({ suggestions: [{ type: "STATE", id: "30", name: "Chandigarh" }, city] }));
+  await expect(suggestPlaces("packages", "chan")).resolves.toEqual([city]);
+  fetchMock.mockResolvedValue(jsonResponse({ data: [city] }));
+  await expect(suggestPlaces("packages", "chan")).resolves.toEqual([city]);
 });

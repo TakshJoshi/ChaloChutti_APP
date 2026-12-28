@@ -2,19 +2,16 @@ import { env } from "@/config/env";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 
-/** Wrapper the backend puts around most responses. */
-export type ApiResponse<T> = {
-  statusCode: number;
-  status: "SUCCESS" | "FAILURE";
-  message: string;
-  data: T;
-};
+/** The backend wraps some responses in this, and sends others as they are. */
+type Envelope = { status?: unknown; message?: unknown; data?: unknown; traceId?: unknown };
 
 /** `status` is the HTTP status, or 0 when no response arrived. */
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Messages by request field, e.g. "guestDetails[0].email". */
+    readonly fields: Record<string, string> = {},
   ) {
     super(message);
     this.name = "ApiError";
@@ -29,20 +26,27 @@ export type SendOptions = {
   signal?: AbortSignal;
 };
 
+/** Some messages are codes that mean nothing to users, e.g. "room.not.found". */
+const isReadable = (text: unknown): text is string =>
+  typeof text === "string" && !!text.trim() && !/^\w+(\.\w+)+$/.test(text.trim());
+
 /** The backend puts field errors in `data`; they say more than `message`. */
-function errorMessage(body: unknown, status: number): string {
-  const { data, message } = (body ?? {}) as { data?: unknown; message?: unknown };
+function toError({ data, message }: Envelope, status: number): ApiError {
+  const fields: Record<string, string> = {};
   if (data && typeof data === "object" && !Array.isArray(data)) {
-    const fields = Object.values(data).filter(
-      (value): value is string => typeof value === "string" && !!value.trim(),
-    );
-    if (fields.length) return fields.join(" ");
+    for (const [field, text] of Object.entries(data)) if (isReadable(text)) fields[field] = text.trim();
   }
-  if (typeof message === "string" && message.trim()) return message.trim();
-  return `Something went wrong (${status}). Please try again.`;
+  const text =
+    Object.values(fields).join(" ") ||
+    (isReadable(message)
+      ? message.trim()
+      : status === 404
+        ? "This is no longer available."
+        : `Something went wrong (${status}). Please try again.`);
+  return new ApiError(text, status, fields);
 }
 
-/** One HTTP call without any session handling. Screens should use `api`. */
+/** One HTTP call without any session handling. Gives the payload, wrapped or not. Screens should use `api`. */
 export async function send<T>(path: string, options: SendOptions = {}): Promise<T> {
   const { method = "GET", body, headers, signal } = options;
   const controller = new AbortController();
@@ -72,10 +76,13 @@ export async function send<T>(path: string, options: SendOptions = {}): Promise<
         throw new ApiError("Unexpected response from the server.", response.status);
       }
     }
-    if (!response.ok) {
-      throw new ApiError(errorMessage(json, response.status), response.status);
+    const envelope: Envelope = json && typeof json === "object" ? json : {};
+    if (response.status >= 500) {
+      // Lets the backend team find the request in their logs.
+      console.warn(`${method} ${path.split("?")[0]} failed (${response.status}), trace ${envelope.traceId ?? "unknown"}`);
     }
-    return json as T;
+    if (!response.ok || envelope.status === "FAILURE") throw toError(envelope, response.status);
+    return ("data" in envelope ? envelope.data : json) as T;
   } catch (error) {
     if (error instanceof ApiError || signal?.aborted) throw error;
     throw new ApiError(

@@ -89,6 +89,8 @@ test("a guest fills in the details, signs in, and pays for the same booking", as
   await type("First name", "Mira ");
   await type("Last name", "Shah");
   await type("Email address", "mira@example.com");
+  await type("Mobile number", "+91 98765 43210");
+  expect(screen.getByLabelText("Mobile number").props.value).toBe("9876543210");
   await press("Continue to payment");
   expect(screen.getByText("Please agree to the terms to continue.")).toBeTruthy();
   expect(screen).toHavePathname("/guest-details");
@@ -118,9 +120,9 @@ test("no more guests than are staying, and extra ones can be removed", async () 
   await type("First name of guest 3", "Third");
   await type("Email address of guest 3", "nope");
   await press("Continue to payment");
-  // Every guest needs an email, and nobody is asked for a phone number.
+  // The server needs an email and a mobile number for every guest.
   expect(screen.getAllByText("Enter a valid email address.")).toHaveLength(3);
-  expect(screen.queryByLabelText(/mobile|phone/i)).toBeNull();
+  expect(screen.getAllByText("Enter a 10-digit mobile number.")).toHaveLength(3);
   await press("Remove guest 2");
   expect(screen.getByLabelText("First name of guest 2").props.value).toBe("Third");
 });
@@ -142,6 +144,7 @@ test("a customer's own details are filled in once, and go when they sign out", a
   await open("/guest-details", "Lead guest");
   await waitFor(() => expect(screen.getByLabelText("First name").props.value).toBe("Asha"));
   expect(screen.getByLabelText("Email address").props.value).toBe("asha@example.com");
+  expect(screen.getByLabelText("Mobile number").props.value).toBe("9876543210");
   await type("First name", "");
   await type("Last name", "");
   expect(screen.getByLabelText("First name").props.value).toBe("");

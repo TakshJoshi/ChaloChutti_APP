@@ -1,7 +1,4 @@
-import { env } from "@/config/env";
 import { api } from "@/lib/http/api";
-
-import { sampleHotels, samplePackages } from "./sample-listings";
 
 /** A hotel or package as shown on a card. */
 export type Listing = {
@@ -39,7 +36,6 @@ type PackageRow = {
 const LIMIT = 10;
 
 export async function getPopularHotels(signal?: AbortSignal): Promise<Listing[]> {
-  if (env.usesSampleData) return sampleHotels;
   const { hotels } = await api<{ hotels?: HotelRow[] }>(
     `/customer/hotels/recommendations?limit=${LIMIT}`,
     { signal },
@@ -65,7 +61,6 @@ export async function getPopularHotels(signal?: AbortSignal): Promise<Listing[]>
 }
 
 export async function getHolidayPackages(signal?: AbortSignal): Promise<Listing[]> {
-  if (env.usesSampleData) return samplePackages;
   const { packages } = await api<{ packages?: PackageRow[] }>(
     `/customer/packages/recommendations?limit=${LIMIT}`,
     { signal },

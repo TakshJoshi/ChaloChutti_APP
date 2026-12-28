@@ -196,6 +196,7 @@ test("from package to payment, with each part booked once", async () => {
   await fireEvent.changeText(screen.getByLabelText("First name"), "Dev");
   await fireEvent.changeText(screen.getByLabelText("Last name"), "Rao");
   await fireEvent.changeText(screen.getByLabelText("Email address"), "dev@example.com");
+  await fireEvent.changeText(screen.getByLabelText("Mobile number"), "9876543210");
   await fireEvent.press(screen.getByLabelText(/^I agree/));
   await press("Continue to payment");
   expect(await screen.findByText("Mr Dev Rao · dev@example.com")).toBeTruthy();
