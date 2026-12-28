@@ -12,3 +12,12 @@
 -keep class com.facebook.react.turbomodule.** { *; }
 
 # Add any project specific keep options here:
+
+# Razorpay calls the app by name, so its classes and callbacks must keep theirs.
+# https://razorpay.com/docs/payments/payment-gateway/react-native-integration/standard/
+-keepattributes *Annotation*
+-dontwarn com.razorpay.**
+-keep class com.razorpay.** { *; }
+-keepclasseswithmembers class * {
+  public void onPayment*(...);
+}

@@ -105,10 +105,10 @@ test("a guest fills in the details, signs in, and pays for the same booking", as
   await fireEvent.changeText(await screen.findByLabelText("Verification code"), "123456");
   await press("Verify code");
 
-  expect(await screen.findByText("Ms Mira Shah · mira@example.com")).toBeTruthy();
-  expect(screen.getByText("Payment is coming soon")).toBeTruthy();
+  expect(await screen.findByText("Ms Mira Shah · mira@example.com · +91 9876543210")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Continue to pay" })).toBeTruthy();
   expect(screen).toHaveSearchParams(params);
-  // Asking for a price is the only booking call: nothing gets reserved.
+  // Nothing gets reserved until the user asks for it.
   expect(callsTo("/bookings/reserve").concat(callsTo("/bookings/reserve-login"))).toHaveLength(0);
 });
 

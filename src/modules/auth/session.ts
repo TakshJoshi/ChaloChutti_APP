@@ -3,7 +3,9 @@ import { jwtDecode } from "jwt-decode";
 
 import { ApiError } from "@/lib/http/send";
 import { queryClient } from "@/lib/query-client";
+import { toEpochMs } from "@/lib/server-time";
 import { clearGuests } from "@/modules/booking/guests";
+import { setReserveAttempt } from "@/modules/booking/reserve-attempt";
 
 import * as authApi from "./auth-api";
 
@@ -46,17 +48,6 @@ async function setSession(next: Session | null): Promise<void> {
   }
 }
 
-/** Accepts epoch seconds, epoch milliseconds, or ISO with nanoseconds. Without a time zone it is UTC. */
-function toEpochMs(expiry: string | number | null | undefined, fallbackMs: number): number {
-  if (typeof expiry === "number" && expiry > 0) return expiry > 1e12 ? expiry : expiry * 1000;
-  if (typeof expiry === "string") {
-    const iso = expiry.replace(/(\.\d{3})\d+/, "$1");
-    const parsed = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
-    if (!Number.isNaN(parsed)) return parsed;
-  }
-  return Date.now() + fallbackMs;
-}
-
 function readRoles(accessToken: string): string[] {
   try {
     const { roles, role } = jwtDecode<{ roles?: unknown; role?: unknown }>(accessToken);
@@ -76,8 +67,8 @@ function toSession(tokens: authApi.TokenResponse | null | undefined, previous?: 
   return {
     accessToken: tokens.accessToken,
     refreshToken,
-    accessTokenExpires: toEpochMs(tokens.accessTokenExpiry, HOUR_MS),
-    refreshTokenExpires: toEpochMs(tokens.refreshTokenExpiry, 24 * HOUR_MS),
+    accessTokenExpires: toEpochMs(tokens.accessTokenExpiry) ?? Date.now() + HOUR_MS,
+    refreshTokenExpires: toEpochMs(tokens.refreshTokenExpiry) ?? Date.now() + 24 * HOUR_MS,
     roles: roles.length ? roles : (previous?.roles ?? []),
   };
 }
@@ -108,6 +99,7 @@ export async function signOut(): Promise<void> {
   const current = session;
   // Guest names and email addresses typed for a booking go with the account.
   clearGuests();
+  setReserveAttempt(null);
   await setSession(null);
   // The user is signed out on this phone even if the server cannot be reached.
   if (current) await authApi.logout(current.accessToken).catch(() => {});
