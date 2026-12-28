@@ -1,10 +1,6 @@
-import { env } from "@/config/env";
 import { api } from "@/lib/http/api";
-import type { ApiResponse } from "@/lib/http/send";
 import { toIsoDay } from "@/modules/search/dates";
 import type { HotelSearch } from "@/modules/search/hotel-search";
-
-import { sampleDetails, sampleReviews } from "./sample-details";
 
 export type RatePlan = {
   id: string;
@@ -127,7 +123,6 @@ export async function getHotelDetails(
   { checkIn, checkOut, travellers }: HotelSearch,
   signal?: AbortSignal,
 ): Promise<HotelDetails> {
-  if (env.usesSampleData) return sampleDetails(hotelId);
   const params = new URLSearchParams({
     checkIn: toIsoDay(checkIn),
     checkOut: toIsoDay(checkOut),
@@ -301,8 +296,7 @@ type SummaryRow = { overallRating?: Maybe<number>; ratingLabel?: Maybe<string>; 
 
 /** Null when nobody has rated the hotel yet. */
 export async function getReviewSummary(hotelId: string, signal?: AbortSignal): Promise<ReviewSummary | null> {
-  if (env.usesSampleData) return sampleReviews(hotelId).summary;
-  const { data } = await api<ApiResponse<Maybe<SummaryRow>>>(
+  const data = await api<Maybe<SummaryRow>>(
     `/customer/hotels/${encodeURIComponent(hotelId)}/reviews/summary`,
     { signal },
   );
@@ -325,8 +319,7 @@ type ReviewRow = {
 const REVIEWS_PER_PAGE = 5;
 
 export async function getReviews(hotelId: string, page: number, signal?: AbortSignal): Promise<ReviewsPage> {
-  if (env.usesSampleData) return sampleReviews(hotelId).page;
-  const { data } = await api<ApiResponse<Maybe<{ items?: Maybe<ReviewRow[]>; totalElements?: Maybe<number> }>>>(
+  const data = await api<Maybe<{ items?: Maybe<ReviewRow[]>; totalElements?: Maybe<number> }>>(
     `/customer/hotels/${encodeURIComponent(hotelId)}/reviews?page=${page}&size=${REVIEWS_PER_PAGE}&sort=RECENT`,
     { signal },
   );

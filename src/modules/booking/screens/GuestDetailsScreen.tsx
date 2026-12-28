@@ -151,6 +151,16 @@ export function GuestDetailsScreen() {
                     autoComplete={index ? "off" : "email"}
                     inputMode="email"
                   />
+                  <TextField
+                    {...input(`mobile${index}`)}
+                    label={`Mobile number${index ? ` of guest ${index + 1}` : ""}`}
+                    prefix="+91"
+                    value={guest.mobile}
+                    // A pasted number can start with +91 or 0.
+                    onChangeText={(text) => changeGuest(index, { mobile: text.replace(/\D/g, "").slice(-10) })}
+                    autoComplete={index ? "off" : "tel-national"}
+                    inputMode="tel"
+                  />
                 </View>
               );
             })}

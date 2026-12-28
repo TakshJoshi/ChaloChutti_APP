@@ -46,11 +46,12 @@ async function setSession(next: Session | null): Promise<void> {
   }
 }
 
-/** Accepts epoch seconds, epoch milliseconds, or ISO with nanoseconds. */
+/** Accepts epoch seconds, epoch milliseconds, or ISO with nanoseconds. Without a time zone it is UTC. */
 function toEpochMs(expiry: string | number | null | undefined, fallbackMs: number): number {
   if (typeof expiry === "number" && expiry > 0) return expiry > 1e12 ? expiry : expiry * 1000;
   if (typeof expiry === "string") {
-    const parsed = Date.parse(expiry.replace(/(\.\d{3})\d+/, "$1"));
+    const iso = expiry.replace(/(\.\d{3})\d+/, "$1");
+    const parsed = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
     if (!Number.isNaN(parsed)) return parsed;
   }
   return Date.now() + fallbackMs;

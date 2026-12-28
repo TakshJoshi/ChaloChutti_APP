@@ -1,8 +1,6 @@
-import { env } from "@/config/env";
 import { formatPrice } from "@/lib/format-price";
 import { api } from "@/lib/http/api";
 import { clockTime } from "@/modules/hotels/hotel-details";
-import { sampleDetails } from "@/modules/hotels/sample-details";
 import { formatWeekday, toIsoDay } from "@/modules/search/dates";
 import { nightsBetween, readHotelSearch, type HotelSearch, type HotelSearchParams } from "@/modules/search/hotel-search";
 import { travellerParams } from "@/modules/search/travellers";
@@ -91,6 +89,7 @@ type PreviewResponse = {
       discount?: Maybe<number>;
       hotelGst?: Maybe<number>;
       serviceFee?: Maybe<number>;
+      finalPayable?: Maybe<number>;
       totalAmount?: Maybe<number>;
       finalPrice?: Maybe<number>;
       /** Travel partners only. */
@@ -100,7 +99,6 @@ type PreviewResponse = {
 };
 
 export async function getQuote(choice: BookingChoice, signal?: AbortSignal): Promise<Quote> {
-  if (env.usesSampleData) return sampleQuote(choice);
   const { hotelId, roomId, ratePlanId, checkIn, checkOut, travellers } = choice;
   const { hotelPreview } = await api<PreviewResponse>("/customer/hotels/preview", {
     method: "POST",
@@ -125,7 +123,7 @@ export async function getQuote(choice: BookingChoice, signal?: AbortSignal): Pro
 
   const { hotel, stayDetails, roomSummaries, priceBreakup: price } = hotelPreview ?? {};
   const room = roomSummaries?.[0];
-  const total = price?.totalAmount ?? price?.finalPrice;
+  const total = price?.finalPayable ?? price?.totalAmount ?? price?.finalPrice;
   // Without a price there is nothing to agree to.
   if (!room || !total) throw new Error("This room is no longer available for your stay.");
 
@@ -215,32 +213,6 @@ function toCancellation(terms: Terms): Quote["cancellation"] {
       : "";
   const fallback = terms.refundable === false ? "Non-refundable." : "Ask the hotel about its cancellation terms.";
   return { steps, note: [listed ? "" : text || fallback, noShow].filter(Boolean).join(" ") };
-}
-
-/** For UAT, until it has a real API URL. */
-function sampleQuote({ hotelId, roomId, ratePlanId, checkIn, checkOut }: BookingChoice): Quote {
-  const hotel = sampleDetails(hotelId);
-  const room = hotel.rooms.find(({ id }) => id === roomId);
-  const plan = room?.plans.find(({ id }) => id === ratePlanId);
-  if (!room || !plan) throw new Error("This room is no longer available for your stay.");
-  const nights = nightsBetween(checkIn, checkOut);
-  const base = (plan.originalPrice ?? plan.price) * nights;
-  const total = (plan.price + plan.taxes) * nights;
-  return {
-    hotelName: hotel.name,
-    city: hotel.city,
-    imageUrl: hotel.images[0] ?? "",
-    checkInTime: `After ${hotel.checkInTime}`,
-    checkOutTime: `Before ${hotel.checkOutTime}`,
-    nights,
-    rooms: plan.rooms,
-    roomName: room.name,
-    inclusions: plan.inclusions,
-    cancellation: { steps: [], note: "Cancellation depends on the booking terms." },
-    summary: staySummary(hotel.name, room.name, { checkIn, checkOut }),
-    lines: stayLines({ basePrice: base, discount: base - plan.price * nights, hotelGst: plan.taxes * nights }, total),
-    total,
-  };
 }
 
 /** −₹600 */

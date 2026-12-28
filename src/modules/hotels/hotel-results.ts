@@ -1,9 +1,6 @@
-import { env } from "@/config/env";
 import { api } from "@/lib/http/api";
 import { toIsoDay } from "@/modules/search/dates";
 import type { HotelSearch } from "@/modules/search/hotel-search";
-
-import { searchSampleHotels } from "./sample-results";
 
 export type HotelResult = {
   id: string;
@@ -94,8 +91,6 @@ export async function getHotelResults(
   firstPage: number,
   signal?: AbortSignal,
 ): Promise<HotelResultsPage> {
-  if (env.usesSampleData) return searchSampleHotels(query);
-
   // Unsorted pages leave out hotels that are full, so a page can be empty while
   // later ones are not. Keep going until there is something to show.
   for (let page = firstPage; ; page++) {

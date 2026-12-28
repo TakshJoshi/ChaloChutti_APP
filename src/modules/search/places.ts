@@ -1,4 +1,3 @@
-import { env } from "@/config/env";
 import { api } from "@/lib/http/api";
 
 export type Place = {
@@ -22,23 +21,17 @@ export const popularPlaces = {
   mussoorie: { type: "CITY", id: "38", name: "Mussoorie" },
 } satisfies Record<string, Place>;
 
-const suggestPaths: Record<PlaceSource, string> = {
-  hotels: "/customer/hotels/search/suggest",
-  packages: "/customer/packages/search/suggest-cities",
+const suggestions: Record<PlaceSource, { path: string; types: string[] }> = {
+  hotels: { path: "/customer/hotels/search/suggest", types: ["CITY", "LOCATION", "HOTEL"] },
+  // States are suggested too, but searches read their IDs as city IDs and find the wrong place.
+  packages: { path: "/customer/packages/search/suggest-cities", types: ["CITY"] },
 };
 
-export async function suggestPlaces(
-  source: PlaceSource,
-  query: string,
-  signal?: AbortSignal,
-): Promise<Place[]> {
-  if (env.usesSampleData) {
-    const text = query.toLowerCase();
-    return Object.values(popularPlaces).filter((place) => place.name.toLowerCase().includes(text));
-  }
-  const { suggestions } = await api<{ suggestions?: Place[] }>(
-    `${suggestPaths[source]}?q=${encodeURIComponent(query)}`,
-    { signal },
-  );
-  return suggestions ?? [];
+export async function suggestPlaces(source: PlaceSource, query: string, signal?: AbortSignal): Promise<Place[]> {
+  const { path, types } = suggestions[source];
+  const answer = await api<Place[] | { suggestions?: Place[] } | null>(`${path}?q=${encodeURIComponent(query)}`, {
+    signal,
+  });
+  const places = Array.isArray(answer) ? answer : (answer?.suggestions ?? []);
+  return places.filter(({ type }) => types.includes(type));
 }

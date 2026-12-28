@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/components/Icon";
-import { env } from "@/config/env";
 import { colors } from "@/theme/colors";
 import { fonts } from "@/theme/fonts";
 
@@ -21,7 +20,6 @@ export function ResultsControls({ title, filterCount, sortLabel, onFilters, onSo
       <View style={styles.countRow}>
         <View accessibilityLiveRegion="polite">
           <Text style={styles.count}>{title}</Text>
-          {env.usesSampleData ? <Text style={styles.text}>Sample listings</Text> : null}
         </View>
         <Pressable
           style={[styles.control, styles.filters]}

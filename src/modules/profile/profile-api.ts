@@ -1,5 +1,4 @@
 import { api } from "@/lib/http/api";
-import type { ApiResponse } from "@/lib/http/send";
 
 export type UserProfile = {
   userId: number;
@@ -10,12 +9,8 @@ export type UserProfile = {
   avatarUrl: string | null;
 };
 
-export async function getProfile(signal?: AbortSignal): Promise<UserProfile> {
-  const response = await api<ApiResponse<UserProfile>>("/users/me/profile", {
-    requireAuth: true,
-    signal,
-  });
-  return response.data;
+export function getProfile(signal?: AbortSignal): Promise<UserProfile> {
+  return api<UserProfile>("/users/me/profile", { requireAuth: true, signal });
 }
 
 export function displayName(profile: UserProfile): string {

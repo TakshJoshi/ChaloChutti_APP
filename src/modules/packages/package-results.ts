@@ -1,10 +1,7 @@
-import { env } from "@/config/env";
 import { api } from "@/lib/http/api";
 import { toIsoDay } from "@/modules/search/dates";
 import type { PackageSearch } from "@/modules/search/package-search";
 import type { Travellers } from "@/modules/search/travellers";
-
-import { searchSamplePackages } from "./sample-packages";
 
 export type PackageResult = {
   id: string;
@@ -96,7 +93,6 @@ export async function getPackageResults(
   page: number,
   signal?: AbortSignal,
 ): Promise<PackageResultsPage> {
-  if (env.usesSampleData) return searchSamplePackages(query);
   const { search, filters, sort } = query;
   const response = await api<{ packages?: PackageRow[] | null; totalPackages?: number; hasMore?: boolean }>(
     "/customer/packages/search/listpackage",

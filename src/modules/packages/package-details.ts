@@ -1,4 +1,3 @@
-import { env } from "@/config/env";
 import { api } from "@/lib/http/api";
 import type { Policy } from "@/modules/hotels/hotel-details";
 import { toIsoDay } from "@/modules/search/dates";
@@ -6,7 +5,6 @@ import type { PackageSearch } from "@/modules/search/package-search";
 import { count } from "@/modules/search/travellers";
 
 import { cityIds, splitRooms, tidy } from "./package-results";
-import { samplePackageDetails } from "./sample-packages";
 
 export type TripItem = {
   key: string;
@@ -121,7 +119,6 @@ export async function getPackageDetails(
   search: PackageSearch,
   signal?: AbortSignal,
 ): Promise<PackageDetails> {
-  if (env.usesSampleData) return samplePackageDetails(packageId, search.travellers);
   const response = await api<PackageResponse>(`/customer/packages/${encodeURIComponent(packageId)}/details`, {
     method: "POST",
     signal,

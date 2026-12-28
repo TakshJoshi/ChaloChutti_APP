@@ -9,16 +9,8 @@ const appEnv: AppEnv = Application.applicationId?.endsWith(".uat")
   : "prod";
 
 const apiBaseUrls: Record<AppEnv, string> = {
-  // TODO: replace with the real UAT URL. ".invalid" never resolves, by design.
-  uat: "https://uat-api.invalid/staycore/api/v1",
+  uat: "https://api-staging.chalochutti.com/staycore/api/v1",
   prod: "https://api.chalochutti.com/staycore/api/v1",
 };
 
-const apiBaseUrl = apiBaseUrls[appEnv];
-
-export const env = {
-  appEnv,
-  apiBaseUrl,
-  /** UAT shows sample listings until it has a real URL. Never true in prod. */
-  usesSampleData: appEnv === "uat" && apiBaseUrl.includes(".invalid"),
-} as const;
+export const env = { appEnv, apiBaseUrl: apiBaseUrls[appEnv] } as const;

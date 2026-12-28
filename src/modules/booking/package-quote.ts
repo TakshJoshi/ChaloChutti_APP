@@ -1,4 +1,3 @@
-import { env } from "@/config/env";
 import { formatPrice } from "@/lib/format-price";
 import { api } from "@/lib/http/api";
 import { getPackageDetails, noHotelMessage, type PackageDetails, type PackageResponse } from "@/modules/packages/package-details";
@@ -62,19 +61,17 @@ export async function getPackageQuote(choice: PackageChoice, signal?: AbortSigna
   const trip = await getPackageDetails(choice.packageId, choice, signal);
   if (trip.daysWithoutHotel.length) throw new Error(noHotelMessage(trip.daysWithoutHotel));
 
-  const response: PreviewResponse = env.usesSampleData
-    ? { pricing: { originalPrice: trip.total, finalPrice: trip.total } }
-    : await api<PreviewResponse>(`/customer/packages/${encodeURIComponent(choice.packageId)}/preview`, {
-        method: "POST",
-        signal,
-        body: {
-          packageId: Number(choice.packageId),
-          travelDate: toIsoDay(choice.date),
-          departureCityId: cityIds(choice).departureCityId,
-          rooms: splitRooms(choice.travellers),
-          selectedComponents: trip.parts,
-        },
-      });
+  const response = await api<PreviewResponse>(`/customer/packages/${encodeURIComponent(choice.packageId)}/preview`, {
+    method: "POST",
+    signal,
+    body: {
+      packageId: Number(choice.packageId),
+      travelDate: toIsoDay(choice.date),
+      departureCityId: cityIds(choice).departureCityId,
+      rooms: splitRooms(choice.travellers),
+      selectedComponents: trip.parts,
+    },
+  });
 
   const { pricing, paymentOptions: options, cancellationPolicyInfo: terms } = response;
   const total = pricing?.finalPrice;
