@@ -199,7 +199,7 @@ test("from package to payment, with each part booked once", async () => {
   await fireEvent.changeText(screen.getByLabelText("Mobile number"), "9876543210");
   await fireEvent.press(screen.getByLabelText(/^I agree/));
   await press("Continue to payment");
-  expect(await screen.findByText("Mr Dev Rao · dev@example.com")).toBeTruthy();
+  expect(await screen.findByText("Mr Dev Rao · dev@example.com · +91 9876543210")).toBeTruthy();
   expect(screen.getAllByText("Trip 24").length).toBeGreaterThan(0);
   expect(screen).toHavePathname("/payment");
   expect(fetchMock.mock.calls.filter(([url]) => (url as string).includes("reserve"))).toHaveLength(0);

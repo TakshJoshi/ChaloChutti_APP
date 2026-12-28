@@ -60,6 +60,7 @@ export default function RootLayout() {
         <Stack.Screen name="review-stay" options={{ title: "Review your stay" }} />
         <Stack.Screen name="guest-details" options={{ title: "Guest details" }} />
         <Stack.Screen name="payment" options={{ title: "Payment" }} />
+        <Stack.Screen name="checkout" options={{ title: "Payment" }} />
         <Stack.Protected guard={!isSignedIn}>
           <Stack.Screen name="login" options={{ title: "Sign in" }} />
           <Stack.Screen name="verify-otp" options={{ title: "Verify code" }} />

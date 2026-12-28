@@ -16,7 +16,7 @@ type BookingPageProps<T> = {
   quote: { data?: T; error: Error | null; isFetching: boolean; choice: object | null; refetch: () => void };
   children: (quote: T) => ReactNode;
   /** Left out where there is nothing to continue to. */
-  action?: { label: string; onPress: () => void };
+  action?: { label: string; onPress: () => void; loading?: boolean };
 };
 
 /** A step of the booking: its content, then the total and the button to go on. */
