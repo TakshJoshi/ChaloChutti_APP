@@ -26,8 +26,8 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ ...tab("Home", "home"), headerShown: false }} />
+      <Tabs.Screen name="bookings" options={tab("My trips", "bag")} />
       <Tabs.Screen name="saved" options={tab("Saved", "heart")} />
-      <Tabs.Screen name="bookings" options={tab("Bookings", "bag")} />
       <Tabs.Protected guard={isPartner}>
         <Tabs.Screen name="partner" options={tab("Business", "briefcase")} />
       </Tabs.Protected>

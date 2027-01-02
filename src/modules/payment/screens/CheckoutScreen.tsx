@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -55,6 +55,7 @@ function Checkout({ booking, reservation }: { booking: BookingRef; reservation: 
   const { name, reference, dueNow, total, balanceDueDate, methods, state, guest } = reservation;
   const [method, setMethod] = useState<PaymentMethod | undefined>(methods[0]);
   const [confirming, setConfirming] = useState(false);
+  const client = useQueryClient();
   const leaving = useRef<AbortController | null>(null);
   const secondsLeft = useSecondsUntil(reservation.expiresAt);
 
@@ -77,6 +78,7 @@ function Checkout({ booking, reservation }: { booking: BookingRef; reservation: 
     onSuccess: (result) => {
       // Booking the same again has to make a new reservation.
       if (result === "paid") setReserveAttempt(null);
+      client.invalidateQueries({ queryKey: ["bookings"] });
     },
     onSettled: () => setConfirming(false),
   });
@@ -103,7 +105,14 @@ function Checkout({ booking, reservation }: { booking: BookingRef; reservation: 
           <Row label="Paid" value={formatPrice(dueNow)} />
           {laterRow}
           {guest.email ? <Text style={bookingStyles.text}>Your voucher will be sent to {guest.email}.</Text> : null}
-          <Button label="Back to home" onPress={goHome} />
+          <Button
+            label="View booking"
+            onPress={() => {
+              goHome();
+              router.push({ pathname: "/booking", params: { id: booking.bookingId, type: booking.type } });
+            }}
+          />
+          <Button label="Back to home" variant="outline" onPress={goHome} />
         </Box>
       </Page>
     );
@@ -127,7 +136,7 @@ function Checkout({ booking, reservation }: { booking: BookingRef; reservation: 
       <Page>
         <Box title="We're still confirming your payment">
           <Text style={bookingStyles.text}>
-            Please don&apos;t pay again. Keep your booking reference in case you need to contact us.
+            Please don&apos;t pay again. You can also find this booking under My trips.
           </Text>
           <Row label="Booking reference" value={reference} />
           <Button label="Check again" onPress={() => payment.mutate(true)} />

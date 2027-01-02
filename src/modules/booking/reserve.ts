@@ -7,7 +7,7 @@ import { cityIds, splitRooms } from "@/modules/packages/package-results";
 import { toIsoDay } from "@/modules/search/dates";
 
 import type { GuestForm } from "./guests";
-import type { PackageChoice, PackageQuote } from "./package-quote";
+import { instancePart, type PackageChoice, type PackageQuote } from "./package-quote";
 import type { BookingChoice, Quote } from "./quote";
 import { getReserveAttempt, setReserveAttempt } from "./reserve-attempt";
 import type { AnyQuote } from "./use-quote";
@@ -96,6 +96,7 @@ function packageRequest(choice: PackageChoice, quote: PackageQuote, payPart: boo
       departureCityId: cityIds(choice).departureCityId,
       rooms: splitRooms(choice.travellers),
       selectedComponents: quote.trip.parts,
+      ...instancePart(choice),
       payToBook: payPart && !!quote.payLater,
     },
   };

@@ -3,14 +3,15 @@ import { toIsoDay } from "@/modules/search/dates";
 import type { PackageSearch } from "@/modules/search/package-search";
 import type { Travellers } from "@/modules/search/travellers";
 
+export type Stop = { name: string; nights: number };
+
 export type PackageResult = {
   id: string;
   name: string;
   imageUrl: string;
   nights: number;
   days: number;
-  /** e.g. "Dalhousie (2N)" */
-  places: string[];
+  stops: Stop[];
   /** What is included, e.g. "3 Star Hotels", "Transfers". */
   includes: string[];
   activities: string[];
@@ -123,6 +124,14 @@ export async function getPackageResults(
   };
 }
 
+/** "4 Star, 3 Star, 2 Star Hotels" → "2 to 4-star hotels" */
+function hotelStars(summary: string | null | undefined): string {
+  const stars = (summary?.match(/\d+(?= star)/gi) ?? []).map(Number);
+  if (!stars.length) return summary?.trim() ?? "";
+  const [from, to] = [Math.min(...stars), Math.max(...stars)];
+  return from === to ? `${to}-star hotels` : `${from} to ${to}-star hotels`;
+}
+
 function toResult(row: PackageRow, { adults }: Travellers): PackageResult | null {
   // A package without a price can't be booked, so don't show it as free.
   if (row.packageId == null || !row.packageName || !row.totalPrice) return null;
@@ -132,12 +141,12 @@ function toResult(row: PackageRow, { adults }: Travellers): PackageResult | null
     imageUrl: row.coverImageUrl ?? "",
     nights: row.durationNights ?? 0,
     days: row.durationDays ?? 0,
-    places: (row.destinations ?? []).flatMap(({ destinationName, nights }) =>
-      destinationName?.trim() ? `${destinationName.trim()}${nights ? ` (${nights}N)` : ""}` : [],
+    stops: (row.destinations ?? []).flatMap(({ destinationName, nights }) =>
+      destinationName?.trim() ? { name: placeName(destinationName), nights: nights ?? 0 } : [],
     ),
     includes: [
       row.hasFlights ? "Flights" : "",
-      row.hotelCategorySummary?.trim() ?? "",
+      hotelStars(row.hotelCategorySummary),
       row.hasMeals ? "Meals" : "",
       row.hasAirportTransfer || row.hasIntercityTransfer ? "Transfers" : "",
     ].filter(Boolean),
@@ -153,3 +162,9 @@ function toResult(row: PackageRow, { adults }: Travellers): PackageResult | null
 
 /** Names typed in the admin panel often have double spaces. */
 export const tidy = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** SHIMLA → Shimla. Some names are typed in capitals. */
+export function placeName(name: string | null | undefined): string {
+  const text = tidy(name ?? "");
+  return text === text.toUpperCase() ? text.toLowerCase().replace(/(^|[\s-])\S/g, (start) => start.toUpperCase()) : text;
+}

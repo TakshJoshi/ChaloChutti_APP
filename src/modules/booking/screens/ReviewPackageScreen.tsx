@@ -33,7 +33,7 @@ export function ReviewPackageScreen() {
           <Box title="What's included">
             {trip.itinerary.flatMap((day) =>
               day.items
-                .filter(({ kind, imageUrl, facts }) => kind !== "hotel" || imageUrl || facts.includes("night"))
+                .filter((item) => item.kind !== "hotel" || !item.continues)
                 .map((item) => (
                   <Row key={`${day.number}-${item.key}`} label={item.title} value={`Day ${day.number}`} />
                 )),

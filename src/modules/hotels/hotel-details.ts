@@ -160,7 +160,7 @@ const unique = (values: Maybe<string>[]) => [
 ];
 
 /** The gallery can also hold videos, which an image view can't show. */
-const photos = (urls: Maybe<string[]>) =>
+export const photos = (urls: Maybe<string[]>) =>
   unique(urls ?? []).filter((url) => !/\.(mp4|webm|og[gv]|mov|m4v)([?#]|$)/i.test(url));
 
 /** VALLEY_VIEW → Valley view */

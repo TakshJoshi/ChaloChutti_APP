@@ -75,7 +75,7 @@ describe("reserving", () => {
   const day = (date: number) => new Date(2027, 0, date);
   const travellers = { rooms: 1, adults: 3, childAges: [6] };
   const stay = { hotelId: "h1", roomId: "r1", ratePlanId: "37", checkIn: day(18), checkOut: day(20), travellers };
-  const trip = { packageId: "79", from: popularPlaces.chandigarh, to: popularPlaces.dalhousie, date: day(18), travellers };
+  const trip = { packageId: "79", instanceId: "252", from: popularPlaces.chandigarh, to: popularPlaces.dalhousie, date: day(18), travellers };
   const form = {
     guests: [{ ...blankGuest, title: "Mr" as const, firstName: "Dev ", lastName: "Rao", email: " dev@example.com", mobile: "9876543210" }],
     gst: null,
@@ -102,7 +102,11 @@ describe("reserving", () => {
     await reserve(trip, offered, form, true);
     await reserve(trip, { ...offered, payLater: null }, form, true);
     expect(calls("/packages/79/reserve-login").map((call) => bodyOf(call).payToBook)).toEqual([true, false]);
-    expect(bodyOf(calls("/packages/79/reserve-login")[0])).toMatchObject({ departureCityId: 9, selectedComponents: parts });
+    expect(bodyOf(calls("/packages/79/reserve-login")[0])).toMatchObject({
+      departureCityId: 9,
+      selectedComponents: parts,
+      customerPackageId: 252,
+    });
   });
 
   test("the same booking is held once, a changed or expired one again", async () => {

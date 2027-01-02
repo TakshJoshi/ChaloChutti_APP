@@ -96,13 +96,18 @@ export function PhotoHeader({ images, listing, onOpen }: PhotoHeaderProps) {
   return (
     <View>
       <Photos images={images} onOpen={onOpen} />
-      <View style={styles.photoBar} pointerEvents="box-none">
-        <BackButton />
-        <SaveButton listing={listing} />
-      </View>
+      <PhotoButtons listing={listing} />
     </View>
   );
 }
+
+/** Back and save, on top of a photo. */
+export const PhotoButtons = ({ listing }: { listing: Listing }) => (
+  <View style={styles.photoBar} pointerEvents="box-none">
+    <BackButton />
+    <SaveButton listing={listing} />
+  </View>
+);
 
 function Photos({ images, onOpen }: { images: string[]; onOpen: () => void }) {
   const { width } = useWindowDimensions();

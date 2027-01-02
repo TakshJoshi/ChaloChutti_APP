@@ -72,7 +72,7 @@ test("the Bookings tab asks for sign-in and returns there afterwards", async () 
   await fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
   await signIn();
   await waitFor(() => expect(screen).toHavePathname("/bookings"));
-  expect(screen.getByText("Your hotel and package bookings are coming soon.")).toBeTruthy();
+  expect(await screen.findByText("No bookings yet")).toBeTruthy();
 });
 
 test("the sign-in card on Home can be closed", async () => {

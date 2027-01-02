@@ -50,7 +50,7 @@ export function withProfile(form: GuestForm, profile: UserProfile): GuestForm {
   // Anything already typed may be about someone else.
   if (lead.firstName || lead.lastName || lead.email || lead.mobile) return form;
   const { firstName, lastName, email } = profile;
-  const mobile = (profile.mobile ?? "").replace(/\D/g, "").replace(/^(91|0)(?=\d{10}$)/, "");
+  const mobile = toMobile(profile.mobile ?? "");
   return {
     ...form,
     guests: [
@@ -59,7 +59,7 @@ export function withProfile(form: GuestForm, profile: UserProfile): GuestForm {
         firstName: firstName?.trim() ?? "",
         lastName: lastName?.trim() ?? "",
         email: email?.trim() ?? "",
-        mobile: MOBILE_PATTERN.test(mobile) ? mobile : "",
+        mobile: isMobile(mobile) ? mobile : "",
       },
       ...others,
     ],
@@ -67,7 +67,9 @@ export function withProfile(form: GuestForm, profile: UserProfile): GuestForm {
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MOBILE_PATTERN = /^[6-9]\d{9}$/;
+/** The ten digits of an Indian number. A pasted one can start with +91 or 0. */
+export const toMobile = (text: string) => text.replace(/\D/g, "").slice(-10);
+export const isMobile = (mobile: string) => /^[6-9]\d{9}$/.test(mobile);
 const GST_PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[\dA-Z]$/;
 
 /** Messages by field, in the order the fields appear. Empty when all is well. */
@@ -78,7 +80,7 @@ export function guestErrors({ guests, gst }: GuestForm): Record<string, string> 
     if (!firstName.trim()) errors[`first${index}`] = "Enter the first name.";
     if (!lastName.trim()) errors[`last${index}`] = "Enter the last name.";
     if (!EMAIL_PATTERN.test(email.trim())) errors[`email${index}`] = "Enter a valid email address.";
-    if (!MOBILE_PATTERN.test(mobile)) errors[`mobile${index}`] = "Enter a 10-digit mobile number.";
+    if (!isMobile(mobile)) errors[`mobile${index}`] = "Enter a 10-digit mobile number.";
   });
   if (gst) {
     if (!GST_PATTERN.test(gst.number.trim())) errors.gstNumber = "Enter a valid 15-character GSTIN.";

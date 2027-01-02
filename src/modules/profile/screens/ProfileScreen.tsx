@@ -1,74 +1,92 @@
 import { useQuery } from "@tanstack/react-query";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import * as Application from "expo-application";
+import { router } from "expo-router";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { Button } from "@/components/Button";
-import { Screen } from "@/components/Screen";
-import { SignInPrompt } from "@/modules/auth/SignInPrompt";
+import { MenuRow } from "@/components/MenuRow";
+import { callPhone, SUPPORT_PHONE } from "@/lib/support";
 import { signOut } from "@/modules/auth/session";
 import { useSession } from "@/modules/auth/use-session";
+import { bookingStyles, Box } from "@/modules/booking/components/BookingPage";
 import { colors } from "@/theme/colors";
 
+import { Avatar } from "../components/Avatar";
 import { displayName, getProfile } from "../profile-api";
 
 export function ProfileScreen() {
-  const { isSignedIn, isPartner, isPartnerAdmin } = useSession();
-  return isSignedIn ? (
-    <SignedInProfile
-      accountType={isPartnerAdmin ? "Travel partner admin" : isPartner ? "Travel partner" : "Customer"}
-    />
-  ) : (
-    <SignInPrompt
-      title="My account"
-      text="Sign in to see your account and bookings. Travel partners sign in here too."
-    />
+  const { isSignedIn } = useSession();
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      {isSignedIn ? (
+        <ProfileCard />
+      ) : (
+        <Box title="Welcome to ChaloChutti">
+          <Text style={bookingStyles.text}>
+            Sign in to see your account and bookings. Travel partners sign in here too.
+          </Text>
+          <Button label="Sign in" onPress={() => router.push("/login")} />
+        </Box>
+      )}
+      <Box title="Your trips">
+        <MenuRow icon="bag" label="My trips" onPress={() => router.navigate("/bookings")} />
+        <MenuRow icon="heart" label="Saved hotels and packages" onPress={() => router.navigate("/saved")} />
+      </Box>
+      <Box title="Help">
+        <MenuRow icon="support" label="24/7 Support" detail={`Call us on ${SUPPORT_PHONE}`} onPress={() => callPhone()} />
+        <MenuRow icon="mail" label="Contact us" onPress={() => router.push("/contact-us")} />
+      </Box>
+      <Box title="About">
+        <MenuRow icon="info" label="About us" onPress={() => router.push("/about-us")} />
+        <MenuRow icon="shield" label="Privacy policy" onPress={() => router.push("/privacy-policy")} />
+        <MenuRow icon="file" label="Terms and conditions" onPress={() => router.push("/terms-and-conditions")} />
+      </Box>
+      {isSignedIn ? <Button label="Sign out" variant="outline" onPress={signOut} /> : null}
+      <Text style={styles.version}>Version {Application.nativeApplicationVersion}</Text>
+    </ScrollView>
   );
 }
 
-function SignedInProfile({ accountType }: { accountType: string }) {
-  const { data, error, isPending, refetch } = useQuery({
+function ProfileCard() {
+  const { isPartner, isPartnerAdmin } = useSession();
+  const { data, error, isFetching, refetch } = useQuery({
     queryKey: ["profile"],
     queryFn: ({ signal }) => getProfile(signal),
   });
 
+  if (!data) {
+    return error ? (
+      <Box title="Could not load your profile">
+        <Text style={bookingStyles.text}>{error.message}</Text>
+        <Button label="Try again" variant="outline" loading={isFetching} onPress={() => refetch()} />
+      </Box>
+    ) : (
+      <ActivityIndicator style={styles.loading} color={colors.action} />
+    );
+  }
   return (
-    <Screen>
-      <View style={styles.card}>
-        {isPending ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : data ? (
-          <>
-            <Text style={styles.title}>{displayName(data)}</Text>
-            {data.email ? <Text style={styles.body}>{data.email}</Text> : null}
-            {data.mobile ? <Text style={styles.body}>{data.mobile}</Text> : null}
-          </>
-        ) : (
-          <>
-            <Text style={styles.error}>{error?.message ?? "Could not load your profile."}</Text>
-            <View style={styles.action}>
-              <Button label="Try again" variant="outline" onPress={() => refetch()} />
-            </View>
-          </>
-        )}
-        <Text style={styles.accountType}>{accountType}</Text>
+    <Box title={displayName(data)}>
+      <View style={styles.person}>
+        <Avatar profile={data} />
+        <View style={styles.details}>
+          {data.email ? <Text style={bookingStyles.text}>{data.email}</Text> : null}
+          {data.mobile ? <Text style={bookingStyles.text}>{data.mobile}</Text> : null}
+          <Text style={[bookingStyles.strong, styles.accountType]}>
+            {isPartnerAdmin ? "Travel partner admin" : isPartner ? "Travel partner" : "Customer"}
+          </Text>
+        </View>
       </View>
-      <View style={styles.action}>
-        <Button label="Sign out" variant="outline" onPress={signOut} />
-      </View>
-    </Screen>
+      <Button label="Edit profile" variant="outline" onPress={() => router.push("/edit-profile")} />
+    </Box>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
-  },
-  title: { fontSize: 24, fontWeight: "700", color: colors.text },
-  body: { marginTop: 8, fontSize: 16, lineHeight: 22, color: colors.muted },
-  error: { fontSize: 15, lineHeight: 21, color: colors.error },
-  accountType: { marginTop: 12, fontSize: 14, fontWeight: "600", color: colors.primary },
-  action: { marginTop: 16 },
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  content: { gap: 12, padding: 16 },
+  loading: { height: 150 },
+  person: { flexDirection: "row", alignItems: "center", gap: 14 },
+  details: { flex: 1 },
+  accountType: { color: colors.primary },
+  version: { ...bookingStyles.text, textAlign: "center" },
 });

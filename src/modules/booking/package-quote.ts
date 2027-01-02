@@ -13,16 +13,26 @@ import {
 import { priceLines, type PriceLine } from "./quote";
 
 /** The package, date and group being booked. */
-export type PackageChoice = PackageSearch & { packageId: string };
-export type PackageChoiceParams = PackageSearchParams & { packageId?: string };
+export type PackageChoice = PackageSearch & {
+  packageId: string;
+  /** The user's own version of it, when they changed something. */
+  instanceId: string | null;
+};
+export type PackageChoiceParams = PackageSearchParams & { packageId?: string; instanceId?: string };
 
 export const packageChoiceParams = (choice: PackageChoice) => ({
   ...packageSearchParams(choice),
   packageId: choice.packageId,
+  ...(choice.instanceId ? { instanceId: choice.instanceId } : {}),
 });
 
+/** The server needs to know whose version it is pricing or booking. */
+export const instancePart = ({ instanceId }: PackageChoice) =>
+  instanceId ? { customerPackageId: Number(instanceId) } : {};
+
 export function readPackageChoice(params: PackageChoiceParams): PackageChoice | null {
-  return params.packageId ? { ...readPackageSearch(params), packageId: params.packageId } : null;
+  return params.packageId ? { ...readPackageSearch(params), packageId: params.packageId, instanceId: params.instanceId ?? null }
+    : null;
 }
 
 /** The server's own price and terms for a package. Asking for one books nothing. */
@@ -58,7 +68,7 @@ type PreviewResponse = PackageResponse & {
 export async function getPackageQuote(choice: PackageChoice, signal?: AbortSignal): Promise<PackageQuote> {
   // The price check needs the package's hotels, transfers and activities. Loading them
   // now also notices when a hotel has filled up since the details page.
-  const trip = await getPackageDetails(choice.packageId, choice, signal);
+  const trip = await getPackageDetails(choice.packageId, choice, choice.instanceId, signal);
   if (trip.daysWithoutHotel.length) throw new Error(noHotelMessage(trip.daysWithoutHotel));
 
   const response = await api<PreviewResponse>(`/customer/packages/${encodeURIComponent(choice.packageId)}/preview`, {
@@ -70,6 +80,7 @@ export async function getPackageQuote(choice: PackageChoice, signal?: AbortSigna
       departureCityId: cityIds(choice).departureCityId,
       rooms: splitRooms(choice.travellers),
       selectedComponents: trip.parts,
+      ...instancePart(choice),
     },
   });
 
