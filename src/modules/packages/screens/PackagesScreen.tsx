@@ -2,7 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { setStatusBarStyle } from "expo-status-bar";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BottomSheet } from "@/components/BottomSheet";
@@ -10,16 +10,17 @@ import { Button } from "@/components/Button";
 import { useSession } from "@/modules/auth/use-session";
 import { OptionRow } from "@/modules/search/components/OptionRow";
 import { PackageSearchForm } from "@/modules/search/components/PackageSearchForm";
-import { ResultsHeader } from "@/modules/search/components/ResultsHeader";
-import { Message, Placeholders, ResultsControls } from "@/modules/search/components/ResultsParts";
+import { Message, Placeholders } from "@/modules/search/components/ResultsParts";
 import { formatWeekday } from "@/modules/search/dates";
 import { packageSearchParams, readPackageSearch, type PackageSearchParams } from "@/modules/search/package-search";
 import { count } from "@/modules/search/travellers";
 import { colors } from "@/theme/colors";
+import { fonts } from "@/theme/fonts";
 
 import { PackageCard } from "../components/PackageCard";
 import { PackageFiltersSheet } from "../components/PackageFiltersSheet";
-import { getPackageResults, noPackageFilters, type PackageSort } from "../package-results";
+import { PackagesHeader } from "../components/PackagesHeader";
+import { getPackageResults, noPackageFilters, placeName, type PackageSort } from "../package-results";
 
 const sortOptions: { value: PackageSort; label: string }[] = [
   { value: "PRICE_LOW_TO_HIGH", label: "Price: Low to High" },
@@ -62,6 +63,28 @@ export function PackagesScreen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <PackagesHeader
+        from={placeName(search.from.name)}
+        to={placeName(search.to?.name) || "All destinations"}
+        about={`${formatWeekday(search.date)} · ${guests} · ${count(travellers.rooms, "room")}`}
+        onEdit={() => setSheet("edit")}
+        chips={[
+          {
+            icon: "sort",
+            text: "Sort",
+            name: `Sort by: ${sortOptions.find(({ value }) => value === sort)?.label}`,
+            onPress: () => setSheet("sort"),
+          },
+          { text: filterCount ? `Filters (${filterCount})` : "Filters", active: filterCount > 0, onPress: () => setSheet("filters") },
+          { text: filters.budget?.label ?? "Budget", active: !!filters.budget, onPress: () => setSheet("filters") },
+          { text: filters.duration?.label ?? "Duration", active: !!filters.duration, onPress: () => setSheet("filters") },
+          {
+            text: filters.stars.length ? `${[...filters.stars].sort().join(", ")} star` : "Hotel stars",
+            active: filters.stars.length > 0,
+            onPress: () => setSheet("filters"),
+          },
+        ]}
+      />
       <View style={styles.body}>
         <FlatList
           data={packages}
@@ -80,20 +103,9 @@ export function PackagesScreen() {
             if (hasNextPage && !isFetching && !isFetchNextPageError) query.fetchNextPage();
           }}
           ListHeaderComponent={
-            <>
-              <ResultsHeader
-                title={search.to ? `Holidays in ${search.to.name}` : "Holiday packages"}
-                search={{ dates: `From ${formatWeekday(search.date)}`, travellers }}
-                onEdit={() => setSheet("edit")}
-              />
-              <ResultsControls
-                title={isPending ? "Finding packages…" : data ? found : "Packages"}
-                filterCount={filterCount}
-                sortLabel={sortOptions.find(({ value }) => value === sort)?.label ?? ""}
-                onFilters={() => setSheet("filters")}
-                onSort={() => setSheet("sort")}
-              />
-            </>
+            <Text style={styles.found} accessibilityLiveRegion="polite">
+              {isPending ? "Finding packages…" : data ? found : "Packages"}
+            </Text>
           }
           ListEmptyComponent={
             isPending ? (
@@ -168,5 +180,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.navy },
   body: { flex: 1, backgroundColor: colors.canvas },
   item: { marginHorizontal: 16, marginBottom: 16 },
+  found: { paddingHorizontal: 16, paddingVertical: 14, fontFamily: fonts.extrabold, fontSize: 16, color: colors.text },
   more: { marginVertical: 16 },
 });

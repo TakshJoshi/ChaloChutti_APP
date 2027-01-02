@@ -20,11 +20,17 @@ export class ApiError extends Error {
 
 export type SendOptions = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
+  /** Sent as JSON, except `FormData`, which carries files. */
   body?: unknown;
   headers?: Record<string, string>;
   /** Cancels the request, e.g. when a screen no longer needs it. */
   signal?: AbortSignal;
+  timeoutMs?: number;
+  /** The answer is a file, e.g. a PDF, and comes as a `DownloadedFile`. */
+  file?: boolean;
 };
+
+export type DownloadedFile = { bytes: ArrayBuffer };
 
 /** Some messages are codes that mean nothing to users, e.g. "room.not.found". */
 const isReadable = (text: unknown): text is string =>
@@ -48,10 +54,11 @@ function toError({ data, message }: Envelope, status: number): ApiError {
 
 /** One HTTP call without any session handling. Gives the payload, wrapped or not. Screens should use `api`. */
 export async function send<T>(path: string, options: SendOptions = {}): Promise<T> {
-  const { method = "GET", body, headers, signal } = options;
+  const { method = "GET", body, headers, signal, timeoutMs = REQUEST_TIMEOUT_MS, file } = options;
+  const isForm = body instanceof FormData;
   const controller = new AbortController();
   const cancel = () => controller.abort();
-  const timer = setTimeout(cancel, REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(cancel, timeoutMs);
   if (signal?.aborted) cancel();
   signal?.addEventListener("abort", cancel);
 
@@ -59,13 +66,14 @@ export async function send<T>(path: string, options: SendOptions = {}): Promise<
     const response = await fetch(`${env.apiBaseUrl}${path}`, {
       method,
       headers: {
-        Accept: "application/json",
-        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        Accept: file ? "application/pdf, application/json" : "application/json",
+        ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
       signal: controller.signal,
     });
+    if (file && response.ok) return { bytes: await response.arrayBuffer() } as T;
     const text = await response.text();
     let json: unknown = null;
     try {

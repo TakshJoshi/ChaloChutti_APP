@@ -11,17 +11,21 @@ import { SearchField } from "./SearchField";
 
 type DateFieldProps = {
   label: string;
-  value: Date;
-  minimumDate: Date;
+  value: Date | null;
+  /** Where the calendar opens while there is no value. */
+  startAt?: Date;
+  minimumDate?: Date;
+  maximumDate?: Date;
   onChange: (date: Date) => void;
 };
 
 /** Android opens the system date dialog; iOS shows its calendar in a sheet. */
-export function DateField({ label, value, minimumDate, onChange }: DateFieldProps) {
+export function DateField({ label, value, startAt, minimumDate, maximumDate, onChange }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const picker = {
-    value,
+    value: value ?? startAt ?? new Date(),
     minimumDate,
+    maximumDate,
     mode: "date" as const,
     onValueChange: (_event: unknown, date: Date) => {
       date.setHours(0, 0, 0, 0);
@@ -33,7 +37,7 @@ export function DateField({ label, value, minimumDate, onChange }: DateFieldProp
       <SearchField
         icon="calendar"
         label={label}
-        value={formatDay(value)}
+        value={value ? formatDay(value) : "Not set"}
         showChevron={false}
         onPress={() => (Platform.OS === "android" ? DateTimePickerAndroid.open(picker) : setOpen(true))}
       />

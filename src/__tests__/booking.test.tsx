@@ -156,7 +156,10 @@ test("a travel partner's own name is not filled in", async () => {
   roles = ["TRAVEL_AGENT_USER"];
   await act(() => signIn("temp", "123456"));
   await open("/guest-details", "Lead guest");
-  expect(callsTo("/profile")).toHaveLength(0);
+  // Home loads the profile for its account button.
+  await waitFor(() => expect(queryClient.getQueryData(["profile"])).toBeTruthy());
+  await act(async () => {});
+  expect(screen.getByLabelText("First name").props.value).toBe("");
   expect(screen.queryByText("GST invoice")).toBeNull();
 });
 

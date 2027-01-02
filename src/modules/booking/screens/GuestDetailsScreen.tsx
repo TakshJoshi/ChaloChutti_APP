@@ -17,6 +17,7 @@ import {
   guestErrors,
   setGuestForm,
   titles,
+  toMobile,
   useGuestDraft,
   withProfile,
   type Guest,
@@ -39,13 +40,14 @@ export function GuestDetailsScreen() {
   });
   const filled = useRef(false);
   useEffect(() => {
-    if (!profile || filled.current) return;
+    // Other screens load the profile too, so a partner can have one here.
+    if (!profile || isPartner || filled.current) return;
     // Once only, or clearing a field would fill it again.
     filled.current = true;
     // This screen stays open under payment, so signing in there also brings a
     // profile. Details that were already confirmed must not change.
     if (!confirmedFor) setGuestForm(withProfile(form, profile));
-  }, [profile, form, confirmedFor]);
+  }, [profile, isPartner, form, confirmedFor]);
 
   const travellers = quote.choice?.travellers;
   const maxGuests = travellers ? travellers.adults + travellers.childAges.length : 1;
@@ -156,8 +158,7 @@ export function GuestDetailsScreen() {
                     label={`Mobile number${index ? ` of guest ${index + 1}` : ""}`}
                     prefix="+91"
                     value={guest.mobile}
-                    // A pasted number can start with +91 or 0.
-                    onChangeText={(text) => changeGuest(index, { mobile: text.replace(/\D/g, "").slice(-10) })}
+                    onChangeText={(text) => changeGuest(index, { mobile: toMobile(text) })}
                     autoComplete={index ? "off" : "tel-national"}
                     inputMode="tel"
                   />
